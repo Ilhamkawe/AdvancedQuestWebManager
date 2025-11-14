@@ -1,0 +1,166 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Quest Manager - AdvancedQuestSystem</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1>🎯 Quest Manager</h1>
+            <p>Manage your AdvancedQuestSystem quests</p>
+            <div class="stats-bar" id="statsBar">
+                <span>Loading stats...</span>
+            </div>
+        </header>
+
+        <div class="toolbar">
+            <button class="btn btn-primary" onclick="showAddQuestModal()">➕ Add Quest</button>
+            <button class="btn btn-secondary" onclick="loadQuests()">🔄 Refresh</button>
+            <input type="text" id="searchInput" placeholder="🔍 Search quests..." onkeyup="filterQuests()">
+        </div>
+
+        <div class="quest-list" id="questList">
+            <div class="loading">Loading quests...</div>
+        </div>
+    </div>
+
+    <!-- Add/Edit Quest Modal -->
+    <div id="questModal" class="modal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h2 id="modalTitle">Add New Quest</h2>
+                <span class="close" onclick="closeQuestModal()">&times;</span>
+            </div>
+            <form id="questForm" onsubmit="saveQuest(event)">
+                <div class="form-group">
+                    <label>Quest ID *</label>
+                    <input type="text" id="questId" required pattern="[a-z0-9-]+" 
+                           placeholder="e.g., kill-zombie-20-001">
+                </div>
+
+                <div class="form-group">
+                    <label>Display Name *</label>
+                    <input type="text" id="displayName" required placeholder="e.g., Bunuh 20 Zombie">
+                </div>
+
+                <div class="form-row">
+                    <div class="form-group">
+                        <label>Type *</label>
+                        <select id="questType" required>
+                            <option value="0">Repeatable</option>
+                            <option value="1" selected>Daily</option>
+                            <option value="2">Weekly</option>
+                            <option value="3">Monthly</option>
+                        </select>
+                    </div>
+
+                    <div class="form-group">
+                        <label>Order Index</label>
+                        <input type="number" id="orderIndex" value="0" min="0">
+                    </div>
+                </div>
+
+                <div class="form-group">
+                    <label>Required Faction Tier</label>
+                    <select id="requiredFactionTier">
+                        <option value="0" selected>Not a Faction Quest (0)</option>
+                        <option value="1">Tier I (1)</option>
+                        <option value="2">Tier II (2)</option>
+                        <option value="3">Tier III (3)</option>
+                        <option value="4">Tier IV (4)</option>
+                        <option value="5">Tier V (5)</option>
+                    </select>
+                    <small style="color: #666; font-size: 0.9em;">Set to 0 for regular quests, 1-5 for faction quests</small>
+                </div>
+
+                <div class="form-group">
+                    <label>Description</label>
+                    <textarea id="description" rows="3" placeholder="Quest description..."></textarea>
+                </div>
+
+                <div class="form-group">
+                    <label>Reward Text</label>
+                    <input type="text" id="reward" placeholder="e.g., 500 XP + 200 Uconomy">
+                </div>
+
+                <div class="form-row">
+                    <div class="form-group">
+                        <label>Cooldown (minutes)</label>
+                        <input type="number" id="cooldownMinutes" value="0" min="0">
+                    </div>
+
+                    <div class="form-group">
+                        <label>Max Completions</label>
+                        <input type="number" id="maxCompletions" value="1" min="1">
+                    </div>
+                </div>
+
+                <div class="form-group">
+                    <label>
+                        <input type="checkbox" id="enabled" checked> Enabled
+                    </label>
+                </div>
+
+                <div class="form-group">
+                    <label>Objectives</label>
+                    <div class="form-builder-container">
+                        <div class="form-builder-toolbar">
+                            <button type="button" class="btn btn-small btn-primary" onclick="addObjective()">➕ Add Objective</button>
+                            <button type="button" class="btn btn-small btn-secondary" onclick="showObjectiveHelper()">📝 Helper</button>
+                            <button type="button" class="btn btn-small btn-secondary" onclick="toggleJsonPreview('objectives')">👁️ Toggle JSON</button>
+                        </div>
+                        <div id="objectivesFormContainer" class="form-builder-list"></div>
+                        <div id="objectivesJsonPreview" class="json-preview" style="display: none;">
+                            <label>JSON Preview:</label>
+                            <textarea id="objectives" rows="6" readonly></textarea>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="form-group">
+                    <label>Rewards</label>
+                    <div class="form-builder-container">
+                        <div class="form-builder-toolbar">
+                            <button type="button" class="btn btn-small btn-primary" onclick="addReward()">➕ Add Reward</button>
+                            <button type="button" class="btn btn-small btn-secondary" onclick="showRewardHelper()">📝 Helper</button>
+                            <button type="button" class="btn btn-small btn-secondary" onclick="toggleJsonPreview('rewards')">👁️ Toggle JSON</button>
+                        </div>
+                        <div id="rewardsFormContainer" class="form-builder-list"></div>
+                        <div id="rewardsJsonPreview" class="json-preview" style="display: none;">
+                            <label>JSON Preview:</label>
+                            <textarea id="rewards" rows="6" readonly></textarea>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="form-group">
+                    <label>Tags (comma-separated)</label>
+                    <input type="text" id="tags" placeholder="daily, zombie, default">
+                </div>
+
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" onclick="closeQuestModal()">Cancel</button>
+                    <button type="submit" class="btn btn-primary">💾 Save Quest</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Helper Modals -->
+    <div id="helperModal" class="modal">
+        <div class="modal-content modal-small">
+            <div class="modal-header">
+                <h2 id="helperTitle">Helper</h2>
+                <span class="close" onclick="closeHelperModal()">&times;</span>
+            </div>
+            <div id="helperContent"></div>
+        </div>
+    </div>
+
+    <script src="app.js"></script>
+</body>
+</html>
+
